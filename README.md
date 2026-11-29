@@ -46,7 +46,22 @@ REDRAFT_OPENAI_API_KEY=sk-... xvfb-run -a ./gradlew :desktopApp:run
 
 `REDRAFT_OPENAI_API_KEY` takes precedence over a key saved in settings on every desktop platform.
 A key typed into settings on Linux is kept in memory only. Settings live in `~/.config/redraft`
-and history in `$XDG_DATA_HOME/redraft` (default `~/.local/share/redraft`).
+and history in `$XDG_DATA_HOME/redraft` (default `~/.local/share/redraft`). Pass
+`-Dredraft.dataDir=<dir>` to keep both in one separate directory.
+
+### End-to-end screenshots
+
+`EndToEndScreenshotTest` drives the whole app (translate → proofread → history → weekly report)
+and writes `E2E*.png` to `shared/ui/build/screenshots/`. It needs no display or Xvfb. The LLM is
+faked unless you opt in to the real API:
+
+```sh
+./gradlew :shared:ui:desktopTest --tests '*EndToEndScreenshotTest'
+REDRAFT_E2E_REAL_API=1 REDRAFT_OPENAI_API_KEY=sk-... \
+  ./gradlew :shared:ui:desktopTest --tests '*EndToEndScreenshotTest' --rerun
+```
+
+Settings and history are written to a temporary directory, never your real data.
 
 ## Compose previews on pull requests
 

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.phicdy.redraft.shared.llm.prompt.Politeness
@@ -194,11 +195,16 @@ private fun ResultArea(result: ResultState) {
     when (result) {
         ResultState.Idle, is ResultState.Loading -> Unit
         is ResultState.Failed -> ErrorMessage(result.message)
-        is ResultState.Translated -> TranslationResultView(result = result.result, usage = result.usage)
+        is ResultState.Translated -> TranslationResultView(
+            result = result.result,
+            usage = result.usage,
+            modifier = Modifier.testTag(MainTestTags.RESULT),
+        )
         is ResultState.Proofread -> ProofreadResultView(
             input = result.input,
             result = result.result,
             usage = result.usage,
+            modifier = Modifier.testTag(MainTestTags.RESULT),
         )
     }
 }
@@ -206,7 +212,9 @@ private fun ResultArea(result: ResultState) {
 @Composable
 private fun ErrorMessage(message: String) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(MainTestTags.ERROR),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -217,4 +225,10 @@ private fun ErrorMessage(message: String) {
             style = MaterialTheme.typography.bodyMedium,
         )
     }
+}
+
+/** Test tags used by the end-to-end screenshot test to wait for a request to finish. */
+internal object MainTestTags {
+    const val RESULT: String = "main_result"
+    const val ERROR: String = "main_error"
 }

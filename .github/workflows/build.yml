@@ -72,9 +72,11 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends fonts-noto-cjk
 
       # --no-build-cache: fonts are not task inputs, so a cached result could lack them.
+      # Previews plus the end-to-end flow (fake LLM), whose E2E*.png land in the same directory.
       - name: Render previews
         run: >-
-          ./gradlew :shared:ui:desktopTest --tests '*PreviewScreenshotTest' --no-build-cache
+          ./gradlew :shared:ui:desktopTest --tests '*PreviewScreenshotTest' --tests '*EndToEndScreenshotTest'
+          --no-build-cache
           2>&1 | tee gradle.log
 
       - name: Upload screenshots
