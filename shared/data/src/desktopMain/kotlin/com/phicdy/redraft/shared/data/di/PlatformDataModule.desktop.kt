@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room.Room
 import com.phicdy.redraft.shared.data.ApiKeyStore
+import com.phicdy.redraft.shared.data.EnvironmentApiKeyStore
 import com.phicdy.redraft.shared.data.InMemoryApiKeyStore
 import com.phicdy.redraft.shared.data.MacKeychainApiKeyStore
 import com.phicdy.redraft.shared.data.history.db.HISTORY_DATABASE_FILE_NAME
@@ -19,9 +20,14 @@ import java.io.File
 
 internal actual val platformDataModule: Module = module {
     single<ApiKeyStore> {
-        // Redraft ships for macOS. Elsewhere (Linux CI, local runs) keys are kept in memory only,
-        // so the app works for the session without writing a plaintext key to disk.
-        if (isMacOs()) MacKeychainApiKeyStore() else InMemoryApiKeyStore()
+        // Keychain on macOS. Elsewhere (Linux CI, headless verification) keys typed in settings are
+        // kept in memory only, so no plaintext key is written to disk. On every desktop platform
+        // REDRAFT_OPENAI_API_KEY takes precedence, which lets headless runs start with a key.
+        val stored = if (isMacOs()) MacKeychainApiKeyStore() else InMemoryApiKeyStore()
+        EnvironmentApiKeyStore(
+            delegate = stored,
+            variableNames = mapOf(EnvironmentApiKeyStore.OPENAI_PROVIDER_ID to EnvironmentApiKeyStore.OPENAI_VARIABLE),
+        )
     }
     single<DataStore<Preferences>> {
         PreferenceDataStoreFactory.create(

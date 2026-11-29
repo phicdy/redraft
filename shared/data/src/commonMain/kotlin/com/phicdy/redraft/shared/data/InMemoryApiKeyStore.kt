@@ -6,9 +6,9 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Keeps keys in process memory only, so they are gone when the app exits.
  *
- * Used on desktop platforms other than macOS (Redraft ships for macOS; Linux is only
- * used by CI) and in tests. Nothing is written to disk, so there is no plaintext key
- * file to protect.
+ * Used on desktop platforms other than macOS (Linux CI and headless verification, where
+ * `REDRAFT_OPENAI_API_KEY` supplies the key) and in tests. Nothing is written to disk, so
+ * there is no plaintext key file to protect.
  */
 class InMemoryApiKeyStore : ApiKeyStore {
     private val mutex = Mutex()
