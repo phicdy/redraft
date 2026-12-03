@@ -1,0 +1,16 @@
+--- DB files
+total 144
+drwxr-xr-x 2 runner runner  4096 Dec  3 23:34 .
+drwxr-xr-x 3 runner runner  4096 Dec  3 23:34 ..
+-rw-r--r-- 1 runner runner  4096 Dec  3 23:34 history.db
+-rw-r--r-- 1 runner runner 32768 Dec  3 23:35 history.db-shm
+-rw-r--r-- 1 runner runner 98912 Dec  3 23:34 history.db-wal
+-rw-r--r-- 1 runner runner     0 Dec  3 23:35 history.db.lck
+phase1.log:HistoryVerificationTest[desktop] > phase1CreateBrowseDelete[desktop] FAILED
+phase1.log:> Task :shared:ui:desktopTest FAILED
+phase1.log:* What went wrong:
+phase1.log:BUILD FAILED in 2m 19s
+phase2.log:HistoryVerificationTest[desktop] > phase2AfterRestart[desktop] FAILED
+phase2.log:> Task :shared:ui:desktopTest FAILED
+phase2.log:* What went wrong:
+phase2.log:BUILD FAILED in 4s

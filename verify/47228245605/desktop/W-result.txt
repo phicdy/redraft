@@ -1,0 +1,14 @@
+window 2097159 at 48,48 size 800x600
+--- files under XDG_DATA_HOME/redraft
+total 88
+drwxr-xr-x 2 runner runner  4096 Dec  3 23:35 .
+drwxr-xr-x 3 runner runner  4096 Dec  3 23:35 ..
+-rw-r--r-- 1 runner runner  4096 Dec  3 23:35 history.db
+-rw-r--r-- 1 runner runner 32768 Dec  3 23:35 history.db-shm
+-rw-r--r-- 1 runner runner 41232 Dec  3 23:35 history.db-wal
+-rw-r--r-- 1 runner runner     0 Dec  3 23:35 history.db.lck
+--- ~/.config/redraft
+total 12
+drwxr-xr-x 2 runner runner 4096 Dec  3 23:34 .
+drwxr-xr-x 4 runner runner 4096 Dec  3 23:34 ..
+-rw-r--r-- 1 runner runner   53 Dec  3 23:34 connection_settings.preferences_pb
