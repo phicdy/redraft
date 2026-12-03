@@ -1,0 +1,30 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.phicdy.redraft/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.phicdy.redraft/.MainActivity
+TotalTime: 3936
+WaitTime: 4026
+Complete
+tapped 履歴 at 229 56
+OK: '入力文や結果を検索' on A02History
+--- app databases
+total 112
+drwxrwx--x 2 u0_a209 u0_a209  4096 2026-12-03 23:37 .
+drwx------ 7 u0_a209 u0_a209  4096 2026-12-03 23:36 ..
+-rw------- 1 u0_a209 u0_a209  4096 2026-12-03 23:37 history.db
+-rw------- 1 u0_a209 u0_a209 32768 2026-12-03 23:37 history.db-shm
+-rw------- 1 u0_a209 u0_a209 41232 2026-12-03 23:37 history.db-wal
+-rw------- 1 u0_a209 u0_a209     0 2026-12-03 23:37 history.db.lck
+--- app files
+files:
+total 24
+drwxrwx--x 2 u0_a209 u0_a209 4096 2026-12-03 23:36 .
+drwx------ 7 u0_a209 u0_a209 4096 2026-12-03 23:36 ..
+-rw------- 1 u0_a209 u0_a209   24 2026-12-03 23:36 profileInstalled
+OK: '入力文や結果を検索' on A03HistoryLandscape
+OK: '履歴' on A04AfterSystemBack
+OK: '入力文や結果を検索' not on A04AfterSystemBack
+tapped 設定 at 287 56
+OK: '履歴' on A06AfterSettingsBack
