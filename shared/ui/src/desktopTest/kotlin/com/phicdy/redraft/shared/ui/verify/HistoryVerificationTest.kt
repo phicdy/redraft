@@ -11,7 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
@@ -160,7 +160,12 @@ class HistoryVerificationTest {
 
     private fun ComposeUiTest.capture(name: String) {
         waitForIdle()
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(outputDir, "$name.png"))
+        // A dialog is a second root; capture every root.
+        val roots = onAllNodes(isRoot())
+        roots.fetchSemanticsNodes().indices.forEach { index ->
+            val suffix = if (index == 0) "" else "_Root$index"
+            ImageIO.write(roots[index].captureToImage().toAwtImage(), "png", File(outputDir, "$name$suffix.png"))
+        }
     }
 
     private class FakeAdapter : LlmAdapter {
