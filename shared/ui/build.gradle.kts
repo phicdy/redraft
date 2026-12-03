@@ -43,6 +43,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.compose.ui.test)
                 implementation(compose.desktop.currentOs)
             }
