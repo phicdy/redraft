@@ -8,10 +8,8 @@ import com.phicdy.redraft.shared.llm.LlmRequest
 import com.phicdy.redraft.shared.llm.LlmResult
 import com.phicdy.redraft.shared.llm.ProviderConfig
 import com.phicdy.redraft.shared.llm.TokenUsage
+import com.phicdy.redraft.shared.llm.http.guardTransport
 import io.ktor.client.HttpClient
-import io.ktor.client.network.sockets.ConnectTimeoutException
-import io.ktor.client.network.sockets.SocketTimeoutException
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -21,7 +19,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
-import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
 /**
@@ -147,17 +144,4 @@ private fun ResponsesResponse.toResult(fallbackModel: String): LlmResult<String>
         ),
         model = model ?: fallbackModel,
     )
-}
-
-/** Maps transport failures to [LlmError]. Coroutine cancellation is not an IOException and passes through. */
-private inline fun <T> guardTransport(block: () -> T): T = try {
-    block()
-} catch (e: HttpRequestTimeoutException) {
-    throw LlmException(LlmError.Timeout, e)
-} catch (e: ConnectTimeoutException) {
-    throw LlmException(LlmError.Timeout, e)
-} catch (e: SocketTimeoutException) {
-    throw LlmException(LlmError.Timeout, e)
-} catch (e: IOException) {
-    throw LlmException(LlmError.Network(e.message), e)
 }
