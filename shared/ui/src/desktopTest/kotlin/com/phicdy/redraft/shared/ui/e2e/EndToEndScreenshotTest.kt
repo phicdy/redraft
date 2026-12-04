@@ -25,6 +25,8 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.phicdy.redraft.shared.data.ConnectionSettings
+import com.phicdy.redraft.shared.data.ConnectionSettingsRepository
 import com.phicdy.redraft.shared.data.di.DATA_DIR_PROPERTY
 import com.phicdy.redraft.shared.llm.LlmAdapter
 import com.phicdy.redraft.shared.ui.RedraftApp
@@ -32,6 +34,8 @@ import com.phicdy.redraft.shared.ui.di.redraftModules
 import com.phicdy.redraft.shared.ui.main.MainTestTags
 import com.phicdy.redraft.shared.ui.main.SAMPLE_ENGLISH
 import com.phicdy.redraft.shared.ui.main.SAMPLE_JAPANESE
+import kotlinx.coroutines.runBlocking
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -51,6 +55,7 @@ import kotlin.test.fail
  *
  * The LLM is faked by default. To run against the real OpenAI API on a verification machine:
  * `REDRAFT_E2E_REAL_API=1 REDRAFT_OPENAI_API_KEY=sk-... ./gradlew :shared:ui:desktopTest --tests '*EndToEndScreenshotTest'`
+ * For Claude, add `REDRAFT_E2E_PROVIDER=anthropic` and pass `REDRAFT_ANTHROPIC_API_KEY` instead.
  *
  * Settings and history go to a fresh temporary directory, never the user's real data.
  */
@@ -70,6 +75,9 @@ class EndToEndScreenshotTest {
         startKoin {
             // A later definition of the same type overrides the earlier one.
             modules(if (useRealApi) redraftModules else redraftModules + fakeLlm)
+        }
+        System.getenv(PROVIDER_VARIABLE)?.takeIf { it.isNotBlank() }?.let { providerId ->
+            runBlocking { GlobalContext.get().get<ConnectionSettingsRepository>().save(ConnectionSettings(providerId)) }
         }
     }
 
@@ -172,6 +180,7 @@ class EndToEndScreenshotTest {
 
     private companion object {
         const val REAL_API_VARIABLE = "REDRAFT_E2E_REAL_API"
+        const val PROVIDER_VARIABLE = "REDRAFT_E2E_PROVIDER"
         const val FAKE_TIMEOUT_MILLIS = 10_000L
         const val REAL_API_TIMEOUT_MILLIS = 180_000L
         const val PREFIX_LENGTH = 12

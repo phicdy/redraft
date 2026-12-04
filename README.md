@@ -44,7 +44,8 @@ keyring there, so pass the OpenAI key through the environment (it is never writt
 REDRAFT_OPENAI_API_KEY=sk-... xvfb-run -a ./gradlew :desktopApp:run
 ```
 
-`REDRAFT_OPENAI_API_KEY` takes precedence over a key saved in settings on every desktop platform.
+`REDRAFT_OPENAI_API_KEY` (and `REDRAFT_ANTHROPIC_API_KEY` for Claude) take precedence over a key
+saved in settings on every desktop platform. Choose OpenAI or Claude in 設定 → 接続先.
 A key typed into settings on Linux is kept in memory only. Settings live in `~/.config/redraft`
 and history in `$XDG_DATA_HOME/redraft` (default `~/.local/share/redraft`). Pass
 `-Dredraft.dataDir=<dir>` to keep both in one separate directory.
@@ -58,6 +59,9 @@ faked unless you opt in to the real API:
 ```sh
 ./gradlew :shared:ui:desktopTest --tests '*EndToEndScreenshotTest'
 REDRAFT_E2E_REAL_API=1 REDRAFT_OPENAI_API_KEY=sk-... \
+  ./gradlew :shared:ui:desktopTest --tests '*EndToEndScreenshotTest' --rerun
+# Claude
+REDRAFT_E2E_REAL_API=1 REDRAFT_E2E_PROVIDER=anthropic REDRAFT_ANTHROPIC_API_KEY=sk-ant-... \
   ./gradlew :shared:ui:desktopTest --tests '*EndToEndScreenshotTest' --rerun
 ```
 

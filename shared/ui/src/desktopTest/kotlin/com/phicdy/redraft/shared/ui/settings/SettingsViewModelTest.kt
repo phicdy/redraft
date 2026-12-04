@@ -4,6 +4,7 @@ import com.phicdy.redraft.shared.data.ApiKeyStore
 import com.phicdy.redraft.shared.data.ConnectionSettings
 import com.phicdy.redraft.shared.data.ConnectionSettingsRepository
 import com.phicdy.redraft.shared.data.InMemoryApiKeyStore
+import com.phicdy.redraft.shared.llm.anthropic.AnthropicDefaults
 import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,17 +25,25 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
+    /** Keeps each provider's values like the real repository; [state] is the selected provider's. */
     private class FakeSettingsRepository(initial: ConnectionSettings = ConnectionSettings()) :
         ConnectionSettingsRepository {
         val state = MutableStateFlow(initial)
+        val others = mutableMapOf<String, ConnectionSettings>()
         var failSave = false
         override val settings: Flow<ConnectionSettings> = state
 
         override suspend fun settingsFor(providerId: String): ConnectionSettings =
-            state.value.copy(providerId = providerId)
+            if ((state.value.providerId ?: OpenAiDefaults.CONFIG_ID) == providerId) {
+                state.value.copy(providerId = providerId)
+            } else {
+                others[providerId] ?: ConnectionSettings(providerId = providerId)
+            }
 
         override suspend fun save(settings: ConnectionSettings) {
             if (failSave) throw IllegalStateException("disk full")
+            val previous = state.value
+            others[previous.providerId ?: OpenAiDefaults.CONFIG_ID] = previous
             state.value = settings
         }
     }
@@ -98,7 +107,11 @@ class SettingsViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("sk-new", keyStore.get(OpenAiDefaults.CONFIG_ID))
         assertEquals(
-            ConnectionSettings(baseUrl = "https://proxy.example.com/v1", model = "test-model"),
+            ConnectionSettings(
+                providerId = OpenAiDefaults.CONFIG_ID,
+                baseUrl = "https://proxy.example.com/v1",
+                model = "test-model",
+            ),
             repository.state.value,
         )
         assertEquals("", state.apiKeyInput)
@@ -193,5 +206,74 @@ class SettingsViewModelTest {
 
         assertEquals("", viewModel.uiState.value.apiKeyInput)
         assertEquals(OpenAiDefaults.MODEL, viewModel.uiState.value.model)
+    }
+
+    @Test
+    fun selectingClaudeShowsItsDefaultsAndKeyStatus(): TestResult = runTest {
+        keyStore.put(OpenAiDefaults.CONFIG_ID, "sk-openai")
+        val viewModel = viewModel()
+        viewModel.onModelChange("unsaved-edit")
+
+        viewModel.onProviderSelect(AnthropicDefaults.CONFIG_ID)
+
+        val state = viewModel.uiState.value
+        assertEquals(AnthropicDefaults.CONFIG_ID, state.providerId)
+        assertEquals(AnthropicDefaults.BASE_URL, state.baseUrl)
+        assertEquals(AnthropicDefaults.MODEL, state.model)
+        assertFalse(state.hasSavedApiKey)
+        // Nothing is stored until saving.
+        assertEquals(ConnectionSettings(), repository.state.value)
+    }
+
+    @Test
+    fun savingClaudeSelectsItAndStoresItsKey(): TestResult = runTest {
+        repository.state.value = ConnectionSettings(baseUrl = "https://proxy.example.com/v1", model = "gpt")
+        val viewModel = viewModel()
+        viewModel.onProviderSelect(AnthropicDefaults.CONFIG_ID)
+        viewModel.onApiKeyChange("sk-ant-new")
+
+        viewModel.onSave()
+
+        assertEquals("sk-ant-new", keyStore.get(AnthropicDefaults.CONFIG_ID))
+        assertNull(keyStore.get(OpenAiDefaults.CONFIG_ID))
+        assertEquals(
+            ConnectionSettings(
+                providerId = AnthropicDefaults.CONFIG_ID,
+                baseUrl = AnthropicDefaults.BASE_URL,
+                model = AnthropicDefaults.MODEL,
+            ),
+            repository.state.value,
+        )
+
+        viewModel.onProviderSelect(OpenAiDefaults.CONFIG_ID)
+
+        assertEquals("https://proxy.example.com/v1", viewModel.uiState.value.baseUrl)
+        assertEquals("gpt", viewModel.uiState.value.model)
+    }
+
+    @Test
+    fun reloadShowsTheSelectedProvider(): TestResult = runTest {
+        keyStore.put(AnthropicDefaults.CONFIG_ID, "sk-ant")
+        repository.state.value = ConnectionSettings(providerId = AnthropicDefaults.CONFIG_ID, model = "claude-opus-5-5")
+
+        val state = viewModel().uiState.value
+
+        assertEquals(AnthropicDefaults.CONFIG_ID, state.providerId)
+        assertEquals(AnthropicDefaults.BASE_URL, state.baseUrl)
+        assertEquals("claude-opus-5-5", state.model)
+        assertTrue(state.hasSavedApiKey)
+    }
+
+    @Test
+    fun removeKeyOnlyRemovesTheShownProvidersKey(): TestResult = runTest {
+        keyStore.put(OpenAiDefaults.CONFIG_ID, "sk-openai")
+        keyStore.put(AnthropicDefaults.CONFIG_ID, "sk-ant")
+        val viewModel = viewModel()
+        viewModel.onProviderSelect(AnthropicDefaults.CONFIG_ID)
+
+        viewModel.onRemoveApiKey()
+
+        assertNull(keyStore.get(AnthropicDefaults.CONFIG_ID))
+        assertEquals("sk-openai", keyStore.get(OpenAiDefaults.CONFIG_ID))
     }
 }

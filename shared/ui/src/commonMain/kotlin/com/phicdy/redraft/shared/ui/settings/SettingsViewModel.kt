@@ -5,7 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.phicdy.redraft.shared.data.ApiKeyStore
 import com.phicdy.redraft.shared.data.ConnectionSettings
 import com.phicdy.redraft.shared.data.ConnectionSettingsRepository
-import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
+import com.phicdy.redraft.shared.llm.LlmProviders
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,9 @@ class SettingsViewModel(
     private val mutableUiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = mutableUiState.asStateFlow()
 
+    /** The running load; a newer one (reload or provider switch) cancels it so it cannot overwrite the newer state. */
+    private var loadJob: Job? = null
+
     init {
         reload()
     }
@@ -28,19 +32,43 @@ class SettingsViewModel(
     /** Loads the saved values and discards unsaved edits, errors and messages. */
     fun reload() {
         mutableUiState.value = SettingsUiState(isLoading = true)
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val loaded = runCatchingNonCancellation {
                 val settings = settingsRepository.settings.first()
-                val hasKey = apiKeyStore.contains(PROVIDER_ID)
-                SettingsUiState(
-                    isLoading = false,
-                    hasSavedApiKey = hasKey,
-                    baseUrl = settings.baseUrl ?: OpenAiDefaults.BASE_URL,
-                    model = settings.model ?: OpenAiDefaults.MODEL,
-                )
+                loadedState(LlmProviders.byId(settings.providerId).id, settings)
             }
             mutableUiState.value = loaded ?: SettingsUiState(isLoading = false, message = SettingsMessage.LoadFailed)
         }
+    }
+
+    /**
+     * Shows the saved values of another provider. Nothing is stored until [onSave], which also makes
+     * it the provider used for the whole app. Unsaved edits of the previous provider are dropped.
+     */
+    fun onProviderSelect(providerId: String) {
+        val state = uiState.value
+        if (state.isLoading || state.isSaving || providerId == state.providerId) return
+        mutableUiState.value = SettingsUiState(isLoading = true, providerId = providerId)
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val loaded = runCatchingNonCancellation {
+                loadedState(providerId, settingsRepository.settingsFor(providerId))
+            }
+            mutableUiState.value = loaded
+                ?: SettingsUiState(isLoading = false, providerId = providerId, message = SettingsMessage.LoadFailed)
+        }
+    }
+
+    private suspend fun loadedState(providerId: String, settings: ConnectionSettings): SettingsUiState {
+        val defaults = LlmProviders.byId(providerId)
+        return SettingsUiState(
+            isLoading = false,
+            providerId = providerId,
+            hasSavedApiKey = apiKeyStore.contains(providerId),
+            baseUrl = settings.baseUrl ?: defaults.baseUrl,
+            model = settings.model ?: defaults.defaultModel,
+        )
     }
 
     fun onApiKeyChange(value: String) {
@@ -74,13 +102,14 @@ class SettingsViewModel(
             return
         }
 
+        val providerId = state.providerId
         val baseUrl = normalizeBaseUrl(state.baseUrl)
         val model = state.model.trim()
         mutableUiState.update { it.copy(isSaving = true, message = null) }
         viewModelScope.launch {
             val saved = runCatchingNonCancellation {
-                if (newKey.isNotEmpty()) apiKeyStore.put(PROVIDER_ID, newKey)
-                settingsRepository.save(ConnectionSettings(baseUrl = baseUrl, model = model))
+                if (newKey.isNotEmpty()) apiKeyStore.put(providerId, newKey)
+                settingsRepository.save(ConnectionSettings(providerId = providerId, baseUrl = baseUrl, model = model))
             }
             mutableUiState.update {
                 if (saved != null) {
@@ -100,10 +129,11 @@ class SettingsViewModel(
     }
 
     fun onRemoveApiKey() {
-        if (!uiState.value.canRemoveApiKey) return
+        val state = uiState.value
+        if (!state.canRemoveApiKey) return
         mutableUiState.update { it.copy(isSaving = true, message = null) }
         viewModelScope.launch {
-            val removed = runCatchingNonCancellation { apiKeyStore.remove(PROVIDER_ID) }
+            val removed = runCatchingNonCancellation { apiKeyStore.remove(state.providerId) }
             mutableUiState.update {
                 if (removed != null) {
                     it.copy(
@@ -118,11 +148,6 @@ class SettingsViewModel(
                 }
             }
         }
-    }
-
-    private companion object {
-        /** The settings screen edits the single OpenAI connection for now. */
-        const val PROVIDER_ID: String = OpenAiDefaults.CONFIG_ID
     }
 }
 
