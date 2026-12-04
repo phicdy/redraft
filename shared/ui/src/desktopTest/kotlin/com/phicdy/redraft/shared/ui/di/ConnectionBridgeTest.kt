@@ -2,6 +2,7 @@ package com.phicdy.redraft.shared.ui.di
 
 import com.phicdy.redraft.shared.data.ConnectionSettings
 import com.phicdy.redraft.shared.llm.ProviderKind
+import com.phicdy.redraft.shared.llm.anthropic.AnthropicDefaults
 import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,5 +21,22 @@ class ConnectionBridgeTest {
         assertEquals("m", config.defaultModel)
         assertEquals(OpenAiDefaults.CONFIG_ID, config.id)
         assertEquals(ProviderKind.OpenAiResponses, config.kind)
+    }
+
+    @Test
+    fun selectedClaudeUsesClaudeDefaultsAndOverrides() {
+        assertEquals(AnthropicDefaults.config, ConnectionSettings(providerId = AnthropicDefaults.CONFIG_ID).toProviderConfig())
+
+        val config = ConnectionSettings(providerId = AnthropicDefaults.CONFIG_ID, model = "claude-opus-5-5")
+            .toProviderConfig()
+
+        assertEquals(ProviderKind.AnthropicMessages, config.kind)
+        assertEquals(AnthropicDefaults.BASE_URL, config.baseUrl)
+        assertEquals("claude-opus-5-5", config.defaultModel)
+    }
+
+    @Test
+    fun unknownProviderFallsBackToOpenAi() {
+        assertEquals(OpenAiDefaults.config, ConnectionSettings(providerId = "from-a-newer-version").toProviderConfig())
     }
 }

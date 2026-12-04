@@ -22,11 +22,11 @@ internal actual val platformDataModule: Module = module {
     single<ApiKeyStore> {
         // Keychain on macOS. Elsewhere (Linux CI, headless verification) keys typed in settings are
         // kept in memory only, so no plaintext key is written to disk. On every desktop platform
-        // REDRAFT_OPENAI_API_KEY takes precedence, which lets headless runs start with a key.
+        // REDRAFT_OPENAI_API_KEY / REDRAFT_ANTHROPIC_API_KEY take precedence, which lets headless runs start with a key.
         val stored = if (isMacOs()) MacKeychainApiKeyStore() else InMemoryApiKeyStore()
         EnvironmentApiKeyStore(
             delegate = stored,
-            variableNames = mapOf(EnvironmentApiKeyStore.OPENAI_PROVIDER_ID to EnvironmentApiKeyStore.OPENAI_VARIABLE),
+            variableNames = EnvironmentApiKeyStore.VARIABLES,
         )
     }
     single<DataStore<Preferences>> {

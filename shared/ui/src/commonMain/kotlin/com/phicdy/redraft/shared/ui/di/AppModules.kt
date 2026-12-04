@@ -6,9 +6,9 @@ import com.phicdy.redraft.shared.data.ConnectionSettingsRepository
 import com.phicdy.redraft.shared.data.di.dataModule
 import com.phicdy.redraft.shared.llm.LlmConnection
 import com.phicdy.redraft.shared.llm.LlmConnectionSource
+import com.phicdy.redraft.shared.llm.LlmProviders
 import com.phicdy.redraft.shared.llm.ProviderConfig
 import com.phicdy.redraft.shared.llm.di.llmModule
-import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
 import com.phicdy.redraft.shared.ui.history.HistoryViewModel
 import com.phicdy.redraft.shared.ui.main.MainViewModel
 import com.phicdy.redraft.shared.ui.report.ReportViewModel
@@ -44,11 +44,14 @@ val connectionBridgeModule: Module = module {
     }
 }
 
-/** Applies the user's overrides on top of the OpenAI defaults. */
-internal fun ConnectionSettings.toProviderConfig(): ProviderConfig = OpenAiDefaults.config.copy(
-    baseUrl = baseUrl ?: OpenAiDefaults.BASE_URL,
-    defaultModel = model ?: OpenAiDefaults.MODEL,
-)
+/** Applies the user's overrides on top of the selected provider's defaults. */
+internal fun ConnectionSettings.toProviderConfig(): ProviderConfig {
+    val defaults = LlmProviders.byId(providerId)
+    return defaults.copy(
+        baseUrl = baseUrl ?: defaults.baseUrl,
+        defaultModel = model ?: defaults.defaultModel,
+    )
+}
 
 /** All Koin modules, passed to startKoin by each app entry point. */
 val redraftModules: List<Module> = listOf(llmModule, dataModule, connectionBridgeModule, uiModule)
