@@ -35,6 +35,19 @@ Dependencies point one way: `ui → data / llm → model`.
 
 Requires JDK 17 or later.
 
+### Running on Linux
+
+The desktop app also runs on Linux, including headless servers with only Xvfb. There is no
+keyring there, so pass the OpenAI key through the environment (it is never written to disk):
+
+```sh
+REDRAFT_OPENAI_API_KEY=sk-... xvfb-run -a ./gradlew :desktopApp:run
+```
+
+`REDRAFT_OPENAI_API_KEY` takes precedence over a key saved in settings on every desktop platform.
+A key typed into settings on Linux is kept in memory only. Settings live in `~/.config/redraft`
+and history in `$XDG_DATA_HOME/redraft` (default `~/.local/share/redraft`).
+
 ## Compose previews on pull requests
 
 Previews listed in `shared/ui/src/desktopTest/.../screenshot/PreviewCatalog.kt` are rendered on the desktop (JVM)
