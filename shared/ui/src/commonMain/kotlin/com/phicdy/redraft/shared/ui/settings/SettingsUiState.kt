@@ -1,20 +1,27 @@
 package com.phicdy.redraft.shared.ui.settings
 
-import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
+import com.phicdy.redraft.shared.llm.LlmProviders
+import com.phicdy.redraft.shared.llm.ProviderConfig
 
 data class SettingsUiState(
     val isLoading: Boolean = true,
+    /** The provider being edited; saving makes it the one used for the whole app. */
+    val providerId: String = LlmProviders.default.id,
     /** What the user is typing. The stored key is never loaded into the UI. */
     val apiKeyInput: String = "",
     val hasSavedApiKey: Boolean = false,
-    val baseUrl: String = OpenAiDefaults.BASE_URL,
-    val model: String = OpenAiDefaults.MODEL,
+    val baseUrl: String = LlmProviders.default.baseUrl,
+    val model: String = LlmProviders.default.defaultModel,
     val apiKeyError: ApiKeyError? = null,
     val baseUrlError: BaseUrlError? = null,
     val modelError: ModelError? = null,
     val isSaving: Boolean = false,
     val message: SettingsMessage? = null,
 ) {
+    /** Built-in defaults of [providerId], shown as hints. */
+    val providerDefaults: ProviderConfig
+        get() = LlmProviders.byId(providerId)
+
     val canSave: Boolean
         get() = !isLoading && !isSaving
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,7 +30,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
+import com.phicdy.redraft.shared.llm.LlmProviders
+import com.phicdy.redraft.shared.llm.anthropic.AnthropicDefaults
 import com.phicdy.redraft.shared.ui.theme.RedraftTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -46,6 +48,7 @@ fun SettingsScreen(
     SettingsContent(
         uiState = uiState,
         onBack = onBack,
+        onProviderSelect = viewModel::onProviderSelect,
         onApiKeyChange = viewModel::onApiKeyChange,
         onBaseUrlChange = viewModel::onBaseUrlChange,
         onModelChange = viewModel::onModelChange,
@@ -59,12 +62,14 @@ fun SettingsScreen(
 internal fun SettingsContent(
     uiState: SettingsUiState,
     onBack: () -> Unit,
+    onProviderSelect: (String) -> Unit,
     onApiKeyChange: (String) -> Unit,
     onBaseUrlChange: (String) -> Unit,
     onModelChange: (String) -> Unit,
     onSave: () -> Unit,
     onRemoveApiKey: () -> Unit,
 ) {
+    val defaults = uiState.providerDefaults
     Scaffold(
         topBar = {
             TopAppBar(
@@ -83,7 +88,9 @@ internal fun SettingsContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(text = "OpenAI 接続", style = MaterialTheme.typography.titleMedium)
+            ProviderSection(uiState = uiState, onProviderSelect = onProviderSelect)
+            HorizontalDivider()
+            Text(text = "${providerDisplayName(uiState.providerId)} 接続", style = MaterialTheme.typography.titleMedium)
             ApiKeySection(uiState = uiState, onApiKeyChange = onApiKeyChange)
             HorizontalDivider()
             OutlinedTextField(
@@ -95,7 +102,7 @@ internal fun SettingsContent(
                 singleLine = true,
                 isError = uiState.baseUrlError != null,
                 supportingText = {
-                    Text(uiState.baseUrlError?.label() ?: "https のみ。既定: ${OpenAiDefaults.BASE_URL}")
+                    Text(uiState.baseUrlError?.label() ?: "https のみ。既定: ${defaults.baseUrl}")
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
@@ -108,7 +115,7 @@ internal fun SettingsContent(
                 singleLine = true,
                 isError = uiState.modelError != null,
                 supportingText = {
-                    Text(uiState.modelError?.label() ?: "既定: ${OpenAiDefaults.MODEL}")
+                    Text(uiState.modelError?.label() ?: "既定: ${defaults.defaultModel}")
                 },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -151,14 +158,17 @@ private fun ApiKeySection(
             modifier = Modifier.fillMaxWidth(),
             enabled = !uiState.isLoading,
             label = { Text(if (uiState.hasSavedApiKey) "新しい API キー" else "API キー") },
-            placeholder = { Text("sk-...") },
+            placeholder = { Text(apiKeyPlaceholder(uiState.providerId)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             isError = uiState.apiKeyError != null,
             supportingText = {
                 Text(
-                    uiState.apiKeyError?.label()
-                        ?: if (uiState.hasSavedApiKey) "空欄のまま保存すると現在のキーを使い続けます" else "OpenAI の API キーを入力",
+                    uiState.apiKeyError?.label() ?: if (uiState.hasSavedApiKey) {
+                        "空欄のまま保存すると現在のキーを使い続けます"
+                    } else {
+                        "${providerDisplayName(uiState.providerId)} の API キーを入力"
+                    },
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -170,6 +180,42 @@ private fun ApiKeySection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun ProviderSection(
+    uiState: SettingsUiState,
+    onProviderSelect: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = "接続先", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LlmProviders.all.forEach { provider ->
+                FilterChip(
+                    selected = uiState.providerId == provider.id,
+                    onClick = { onProviderSelect(provider.id) },
+                    enabled = !uiState.isLoading && !uiState.isSaving,
+                    label = { Text(providerDisplayName(provider.id)) },
+                )
+            }
+        }
+        Text(
+            text = "保存すると、英訳・校正・レポートのすべてでこの接続先を使います",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Name shown for a provider config id. */
+internal fun providerDisplayName(providerId: String): String = when (providerId) {
+    AnthropicDefaults.CONFIG_ID -> "Claude"
+    else -> "OpenAI"
+}
+
+private fun apiKeyPlaceholder(providerId: String): String = when (providerId) {
+    AnthropicDefaults.CONFIG_ID -> "sk-ant-..."
+    else -> "sk-..."
 }
 
 private fun BaseUrlError.label(): String = when (this) {
@@ -208,6 +254,7 @@ internal fun SettingsContentEmptyPreview() {
         SettingsContent(
             uiState = SettingsUiState(isLoading = false),
             onBack = {},
+            onProviderSelect = {},
             onApiKeyChange = {},
             onBaseUrlChange = {},
             onModelChange = {},
@@ -229,6 +276,7 @@ internal fun SettingsContentKeySavedPreview() {
                 message = SettingsMessage.Saved,
             ),
             onBack = {},
+            onProviderSelect = {},
             onApiKeyChange = {},
             onBaseUrlChange = {},
             onModelChange = {},
@@ -253,6 +301,29 @@ internal fun SettingsContentValidationErrorPreview() {
                 modelError = ModelError.Blank,
             ),
             onBack = {},
+            onProviderSelect = {},
+            onApiKeyChange = {},
+            onBaseUrlChange = {},
+            onModelChange = {},
+            onSave = {},
+            onRemoveApiKey = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+internal fun SettingsContentClaudePreview() {
+    RedraftTheme {
+        SettingsContent(
+            uiState = SettingsUiState(
+                isLoading = false,
+                providerId = AnthropicDefaults.CONFIG_ID,
+                baseUrl = AnthropicDefaults.BASE_URL,
+                model = AnthropicDefaults.MODEL,
+            ),
+            onBack = {},
+            onProviderSelect = {},
             onApiKeyChange = {},
             onBaseUrlChange = {},
             onModelChange = {},

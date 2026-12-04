@@ -23,6 +23,7 @@ import com.phicdy.redraft.shared.ui.report.ReportContentListPreview
 import com.phicdy.redraft.shared.ui.report.ReportContentNoEntriesPreview
 import com.phicdy.redraft.shared.ui.report.ReportDetailCompletedPreview
 import com.phicdy.redraft.shared.ui.report.ReportDetailPartialPreview
+import com.phicdy.redraft.shared.ui.settings.SettingsContentClaudePreview
 import com.phicdy.redraft.shared.ui.settings.SettingsContentEmptyPreview
 import com.phicdy.redraft.shared.ui.settings.SettingsContentKeySavedPreview
 import com.phicdy.redraft.shared.ui.settings.SettingsContentValidationErrorPreview
@@ -50,6 +51,7 @@ internal val previewCatalog: List<PreviewEntry> = listOf(
     PreviewEntry("SettingsContentEmpty") { SettingsContentEmptyPreview() },
     PreviewEntry("SettingsContentKeySaved") { SettingsContentKeySavedPreview() },
     PreviewEntry("SettingsContentValidationError") { SettingsContentValidationErrorPreview() },
+    PreviewEntry("SettingsContentClaude") { SettingsContentClaudePreview() },
     PreviewEntry("HistoryContentList") { HistoryContentListPreview() },
     PreviewEntry("HistoryContentEmpty") { HistoryContentEmptyPreview() },
     PreviewEntry("HistoryContentNoResults") { HistoryContentNoResultsPreview() },
