@@ -44,8 +44,17 @@ internal actual val platformDataModule: Module = module {
 
 private fun isMacOs(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)
 
+/**
+ * System property that moves settings and history into one directory, so verification runs and
+ * tests never touch the user's real data: `-Dredraft.dataDir=/tmp/redraft-e2e`.
+ */
+const val DATA_DIR_PROPERTY: String = "redraft.dataDir"
+
+private fun overriddenDirectory(): File? = System.getProperty(DATA_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let(::File)
+
 /** `~/Library/Application Support/Redraft` on macOS, `~/.config/redraft` elsewhere. */
 private fun settingsDirectory(): File {
+    overriddenDirectory()?.let { return it }
     val home = File(System.getProperty("user.home"))
     return if (isMacOs()) {
         File(home, "Library/Application Support/Redraft")
@@ -60,6 +69,7 @@ private fun settingsDirectory(): File {
  * directory, which the OS may clear.
  */
 private fun dataDirectory(): File {
+    overriddenDirectory()?.let { return it }
     if (isMacOs()) return settingsDirectory()
     val xdgDataHome = System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() }
     val base = xdgDataHome?.let(::File) ?: File(System.getProperty("user.home"), ".local/share")

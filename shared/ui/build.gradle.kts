@@ -43,6 +43,8 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
+                // Dispatchers.Main for the real view models in EndToEndScreenshotTest.
+                implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.compose.ui.test)
                 implementation(compose.desktop.currentOs)
             }
