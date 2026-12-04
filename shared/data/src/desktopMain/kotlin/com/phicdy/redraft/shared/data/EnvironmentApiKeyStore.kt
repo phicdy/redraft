@@ -4,7 +4,7 @@ package com.phicdy.redraft.shared.data
  * Reads API keys from environment variables first and falls back to [delegate].
  *
  * Meant for headless runs (for example a Linux server with only Xvfb) where no Keychain or
- * keyring is available: `REDRAFT_OPENAI_API_KEY=... ./gradlew :desktopApp:run`. A key from the
+ * keyring is available: `REDRAFT_OPENAI_API_KEY=... ./gradlew :desktopApp:run` (or `REDRAFT_ANTHROPIC_API_KEY` for Claude). A key from the
  * environment is never written anywhere; [put] and [remove] only change [delegate].
  *
  * @param variableNames environment variable name per provider config id.
@@ -35,5 +35,16 @@ class EnvironmentApiKeyStore(
         const val OPENAI_PROVIDER_ID: String = "openai"
 
         const val OPENAI_VARIABLE: String = "REDRAFT_OPENAI_API_KEY"
+
+        /** Provider config id of the built-in Claude connection (`AnthropicDefaults.CONFIG_ID`). */
+        const val ANTHROPIC_PROVIDER_ID: String = "anthropic"
+
+        const val ANTHROPIC_VARIABLE: String = "REDRAFT_ANTHROPIC_API_KEY"
+
+        /** Environment variable per provider id. */
+        val VARIABLES: Map<String, String> = mapOf(
+            OPENAI_PROVIDER_ID to OPENAI_VARIABLE,
+            ANTHROPIC_PROVIDER_ID to ANTHROPIC_VARIABLE,
+        )
     }
 }

@@ -30,6 +30,9 @@ class SettingsViewModelTest {
         var failSave = false
         override val settings: Flow<ConnectionSettings> = state
 
+        override suspend fun settingsFor(providerId: String): ConnectionSettings =
+            state.value.copy(providerId = providerId)
+
         override suspend fun save(settings: ConnectionSettings) {
             if (failSave) throw IllegalStateException("disk full")
             state.value = settings

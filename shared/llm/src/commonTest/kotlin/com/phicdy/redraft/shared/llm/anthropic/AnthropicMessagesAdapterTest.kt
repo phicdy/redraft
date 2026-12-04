@@ -7,9 +7,14 @@ import com.phicdy.redraft.shared.llm.LlmException
 import com.phicdy.redraft.shared.llm.LlmRequest
 import com.phicdy.redraft.shared.llm.ProviderConfig
 import com.phicdy.redraft.shared.llm.ProviderKind
+import com.phicdy.redraft.shared.llm.StructuredLlmClient
 import com.phicdy.redraft.shared.llm.TokenUsage
+import com.phicdy.redraft.shared.llm.di.llmOutputJson
 import com.phicdy.redraft.shared.llm.prompt.Prompts
 import com.phicdy.redraft.shared.llm.prompt.WritingContext
+import com.phicdy.redraft.shared.model.ErrorCategory
+import com.phicdy.redraft.shared.model.ProofreadResult
+import com.phicdy.redraft.shared.model.Severity
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -122,6 +127,18 @@ class AnthropicMessagesAdapterTest {
         assertEquals(validOutput, result.output)
         assertEquals(TokenUsage(inputTokens = 900, outputTokens = 210), result.usage)
         assertEquals("claude-test-20261101", result.model)
+    }
+
+    @Test
+    fun commonLayerDecodesEnumsRegardlessOfCase(): TestResult = runTest {
+        val output = validOutput.replace("\"verb_form\"", "\"Verb_form\"").replace("\"error\"", "\"Error\"")
+        val client = StructuredLlmClient(adapter { json(successResponse(output)) }, outputJson = llmOutputJson)
+
+        val issue = client.generate(request, ProofreadResult.serializer()).output.issues.single()
+
+        assertEquals(ErrorCategory.VerbForm, issue.category)
+        assertEquals(Severity.Error, issue.severity)
+        assertEquals(1, requests.size)
     }
 
     @Test
