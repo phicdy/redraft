@@ -2,6 +2,7 @@ package com.phicdy.redraft.shared.ui.settings
 
 import com.phicdy.redraft.shared.llm.LlmProviders
 import com.phicdy.redraft.shared.llm.ProviderConfig
+import com.phicdy.redraft.shared.llm.ProviderKind
 
 data class SettingsUiState(
     val isLoading: Boolean = true,
@@ -22,11 +23,15 @@ data class SettingsUiState(
     val providerDefaults: ProviderConfig
         get() = LlmProviders.byId(providerId)
 
+    /** The local Codex CLI: it uses Codex's own login and config, so there is no key or URL to edit. */
+    val usesCodexCli: Boolean
+        get() = providerDefaults.kind == ProviderKind.CodexCli
+
     val canSave: Boolean
         get() = !isLoading && !isSaving
 
     val canRemoveApiKey: Boolean
-        get() = !isLoading && !isSaving && hasSavedApiKey
+        get() = !isLoading && !isSaving && hasSavedApiKey && !usesCodexCli
 }
 
 /** Result of the last action, shown below the buttons. */

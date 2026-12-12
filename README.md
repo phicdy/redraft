@@ -45,7 +45,12 @@ REDRAFT_OPENAI_API_KEY=sk-... xvfb-run -a ./gradlew :desktopApp:run
 ```
 
 `REDRAFT_OPENAI_API_KEY` (and `REDRAFT_ANTHROPIC_API_KEY` for Claude) take precedence over a key
-saved in settings on every desktop platform. Choose OpenAI or Claude in 設定 → 接続先.
+saved in settings on every desktop platform. Choose OpenAI, Claude or the Codex CLI in 設定 → 接続先.
+
+The Codex CLI option (desktop only) runs `codex exec` and uses Codex's own login and
+`~/.codex/config.toml`, so authentication configured there (for example a work setup) applies
+without a key in Redraft. Run `codex login` first. Codex is started through your login shell, so it
+must be on the PATH set in your shell profile.
 A key typed into settings on Linux is kept in memory only. Settings live in `~/.config/redraft`
 and history in `$XDG_DATA_HOME/redraft` (default `~/.local/share/redraft`). Pass
 `-Dredraft.dataDir=<dir>` to keep both in one separate directory.

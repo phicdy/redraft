@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.phicdy.redraft.shared.llm.LlmProviders
 import com.phicdy.redraft.shared.llm.anthropic.AnthropicDefaults
+import com.phicdy.redraft.shared.llm.codex.CodexDefaults
 import com.phicdy.redraft.shared.ui.theme.RedraftTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -91,21 +92,25 @@ internal fun SettingsContent(
             ProviderSection(uiState = uiState, onProviderSelect = onProviderSelect)
             HorizontalDivider()
             Text(text = "${providerDisplayName(uiState.providerId)} 接続", style = MaterialTheme.typography.titleMedium)
-            ApiKeySection(uiState = uiState, onApiKeyChange = onApiKeyChange)
-            HorizontalDivider()
-            OutlinedTextField(
-                value = uiState.baseUrl,
-                onValueChange = onBaseUrlChange,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading,
-                label = { Text("ベース URL") },
-                singleLine = true,
-                isError = uiState.baseUrlError != null,
-                supportingText = {
-                    Text(uiState.baseUrlError?.label() ?: "https のみ。既定: ${defaults.baseUrl}")
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
+            if (uiState.usesCodexCli) {
+                CodexCliNotice()
+            } else {
+                ApiKeySection(uiState = uiState, onApiKeyChange = onApiKeyChange)
+                HorizontalDivider()
+                OutlinedTextField(
+                    value = uiState.baseUrl,
+                    onValueChange = onBaseUrlChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isLoading,
+                    label = { Text("ベース URL") },
+                    singleLine = true,
+                    isError = uiState.baseUrlError != null,
+                    supportingText = {
+                        Text(uiState.baseUrlError?.label() ?: "https のみ。既定: ${defaults.baseUrl}")
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                )
+            }
             OutlinedTextField(
                 value = uiState.model,
                 onValueChange = onModelChange,
@@ -115,15 +120,23 @@ internal fun SettingsContent(
                 singleLine = true,
                 isError = uiState.modelError != null,
                 supportingText = {
-                    Text(uiState.modelError?.label() ?: "既定: ${defaults.defaultModel}")
+                    Text(
+                        uiState.modelError?.label() ?: if (uiState.usesCodexCli) {
+                            "空欄なら Codex の設定（config.toml）のモデルを使います"
+                        } else {
+                            "既定: ${defaults.defaultModel}"
+                        },
+                    )
                 },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onSave, enabled = uiState.canSave) {
                     Text(if (uiState.isSaving) "保存中…" else "保存")
                 }
-                OutlinedButton(onClick = onRemoveApiKey, enabled = uiState.canRemoveApiKey) {
-                    Text("キーを削除")
+                if (!uiState.usesCodexCli) {
+                    OutlinedButton(onClick = onRemoveApiKey, enabled = uiState.canRemoveApiKey) {
+                        Text("キーを削除")
+                    }
                 }
             }
             uiState.message?.let { message ->
@@ -207,9 +220,26 @@ private fun ProviderSection(
     }
 }
 
+@Composable
+private fun CodexCliNotice() {
+    Text(
+        text = "このパソコンの Codex CLI（codex exec）を使います。ログインや接続先、プロキシなどの業務向けの設定は " +
+            "Codex 側（~/.codex）のものをそのまま引き継ぐため、ここで API キーや URL を設定する必要はありません。" +
+            "事前にターミナルで codex login を済ませてください。",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(
+        text = "Codex は入力文を読み取り専用・空の一時フォルダで処理し、手元のファイルには触れません。" +
+            "API を直接使うより応答に時間がかかります。",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 /** Name shown for a provider config id. */
 internal fun providerDisplayName(providerId: String): String = when (providerId) {
     AnthropicDefaults.CONFIG_ID -> "Claude"
+    CodexDefaults.CONFIG_ID -> "Codex CLI"
     else -> "OpenAI"
 }
 
@@ -321,6 +351,28 @@ internal fun SettingsContentClaudePreview() {
                 providerId = AnthropicDefaults.CONFIG_ID,
                 baseUrl = AnthropicDefaults.BASE_URL,
                 model = AnthropicDefaults.MODEL,
+            ),
+            onBack = {},
+            onProviderSelect = {},
+            onApiKeyChange = {},
+            onBaseUrlChange = {},
+            onModelChange = {},
+            onSave = {},
+            onRemoveApiKey = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+internal fun SettingsContentCodexPreview() {
+    RedraftTheme {
+        SettingsContent(
+            uiState = SettingsUiState(
+                isLoading = false,
+                providerId = CodexDefaults.CONFIG_ID,
+                baseUrl = CodexDefaults.config.baseUrl,
+                model = CodexDefaults.MODEL,
             ),
             onBack = {},
             onProviderSelect = {},
