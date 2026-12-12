@@ -23,6 +23,8 @@ class LlmErrorMessagesTest {
             LlmError.Incomplete(reason = "max_output_tokens"),
             LlmError.GenerationFailed(code = null, message = null),
             LlmError.InvalidOutput(message = null),
+            LlmError.LocalCommandUnavailable(message = null),
+            LlmError.LocalCommandFailed(exitCode = 1, message = null),
         )
         val messages = errors.map { it.toUserMessage() }
         messages.forEach { assertTrue(it.isNotBlank()) }
@@ -38,6 +40,13 @@ class LlmErrorMessagesTest {
     @Test
     fun serverErrorShowsStatus() {
         assertTrue("503" in LlmError.ServerError(status = 503, message = null).toUserMessage())
+    }
+
+    @Test
+    fun localCommandFailureShowsTheCommandsError() {
+        val message = LlmError.LocalCommandFailed(exitCode = 1, message = "Not logged in. Run codex login.").toUserMessage()
+
+        assertTrue("Run codex login." in message)
     }
 
     @Test
