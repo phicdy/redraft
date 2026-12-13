@@ -3,6 +3,7 @@ package com.phicdy.redraft.shared.ui.di
 import com.phicdy.redraft.shared.data.ConnectionSettings
 import com.phicdy.redraft.shared.llm.ProviderKind
 import com.phicdy.redraft.shared.llm.anthropic.AnthropicDefaults
+import com.phicdy.redraft.shared.llm.codex.CodexDefaults
 import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,5 +39,14 @@ class ConnectionBridgeTest {
     @Test
     fun unknownProviderFallsBackToOpenAi() {
         assertEquals(OpenAiDefaults.config, ConnectionSettings(providerId = "from-a-newer-version").toProviderConfig())
+    }
+
+    @Test
+    fun codexUsesItsConfiguredModelUnlessOneIsSet() {
+        assertEquals(CodexDefaults.config, ConnectionSettings(providerId = CodexDefaults.CONFIG_ID).toProviderConfig())
+        assertEquals(
+            "gpt-work",
+            ConnectionSettings(providerId = CodexDefaults.CONFIG_ID, model = "gpt-work").toProviderConfig().defaultModel,
+        )
     }
 }

@@ -86,10 +86,12 @@ class SettingsViewModel(
     fun onSave() {
         val state = uiState.value
         if (!state.canSave) return
-        val newKey = state.apiKeyInput.trim()
+        val codex = state.usesCodexCli
+        val newKey = if (codex) "" else state.apiKeyInput.trim()
         val apiKeyError = if (newKey.isEmpty()) null else validateApiKey(newKey)
-        val baseUrlError = validateBaseUrl(state.baseUrl)
-        val modelError = validateModel(state.model)
+        val baseUrlError = if (codex) null else validateBaseUrl(state.baseUrl)
+        // A blank model is allowed for Codex: its configured model is used then.
+        val modelError = if (codex && state.model.isBlank()) null else validateModel(state.model)
         if (apiKeyError != null || baseUrlError != null || modelError != null) {
             mutableUiState.update {
                 it.copy(
@@ -103,13 +105,19 @@ class SettingsViewModel(
         }
 
         val providerId = state.providerId
-        val baseUrl = normalizeBaseUrl(state.baseUrl)
+        val baseUrl = if (codex) "" else normalizeBaseUrl(state.baseUrl)
         val model = state.model.trim()
         mutableUiState.update { it.copy(isSaving = true, message = null) }
         viewModelScope.launch {
             val saved = runCatchingNonCancellation {
                 if (newKey.isNotEmpty()) apiKeyStore.put(providerId, newKey)
-                settingsRepository.save(ConnectionSettings(providerId = providerId, baseUrl = baseUrl, model = model))
+                settingsRepository.save(
+                    ConnectionSettings(
+                        providerId = providerId,
+                        baseUrl = baseUrl.ifEmpty { null },
+                        model = model.ifEmpty { null },
+                    ),
+                )
             }
             mutableUiState.update {
                 if (saved != null) {

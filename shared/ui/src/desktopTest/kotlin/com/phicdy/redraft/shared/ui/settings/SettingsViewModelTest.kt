@@ -5,6 +5,7 @@ import com.phicdy.redraft.shared.data.ConnectionSettings
 import com.phicdy.redraft.shared.data.ConnectionSettingsRepository
 import com.phicdy.redraft.shared.data.InMemoryApiKeyStore
 import com.phicdy.redraft.shared.llm.anthropic.AnthropicDefaults
+import com.phicdy.redraft.shared.llm.codex.CodexDefaults
 import com.phicdy.redraft.shared.llm.openai.OpenAiDefaults
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -275,5 +276,32 @@ class SettingsViewModelTest {
 
         assertNull(keyStore.get(AnthropicDefaults.CONFIG_ID))
         assertEquals("sk-openai", keyStore.get(OpenAiDefaults.CONFIG_ID))
+    }
+
+    @Test
+    fun codexSavesWithoutKeyOrUrlAndAllowsABlankModel(): TestResult = runTest {
+        val viewModel = viewModel()
+        viewModel.onProviderSelect(CodexDefaults.CONFIG_ID)
+        assertTrue(viewModel.uiState.value.usesCodexCli)
+        assertEquals("", viewModel.uiState.value.model)
+
+        viewModel.onSave()
+
+        assertEquals(SettingsMessage.Saved, viewModel.uiState.value.message)
+        assertEquals(ConnectionSettings(providerId = CodexDefaults.CONFIG_ID), repository.state.value)
+        assertNull(keyStore.get(CodexDefaults.CONFIG_ID))
+        assertFalse(viewModel.uiState.value.canRemoveApiKey)
+    }
+
+    @Test
+    fun codexStillRejectsAModelWithSpaces(): TestResult = runTest {
+        val viewModel = viewModel()
+        viewModel.onProviderSelect(CodexDefaults.CONFIG_ID)
+        viewModel.onModelChange("gpt work")
+
+        viewModel.onSave()
+
+        assertEquals(ModelError.ContainsWhitespace, viewModel.uiState.value.modelError)
+        assertEquals(ConnectionSettings(), repository.state.value)
     }
 }

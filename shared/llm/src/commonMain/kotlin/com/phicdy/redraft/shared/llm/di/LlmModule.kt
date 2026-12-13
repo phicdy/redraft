@@ -7,6 +7,7 @@ import com.phicdy.redraft.shared.llm.ProviderRoutingAdapter
 import com.phicdy.redraft.shared.llm.ReportWriter
 import com.phicdy.redraft.shared.llm.StructuredLlmClient
 import com.phicdy.redraft.shared.llm.WritingAssistant
+import com.phicdy.redraft.shared.llm.platformAdapters
 import com.phicdy.redraft.shared.llm.anthropic.AnthropicMessagesAdapter
 import com.phicdy.redraft.shared.llm.openai.OpenAiResponsesAdapter
 import io.ktor.client.HttpClient
@@ -63,7 +64,7 @@ val llmModule: Module = module {
             adapters = mapOf(
                 ProviderKind.OpenAiResponses to OpenAiResponsesAdapter(httpClient = get(), connectionSource = get()),
                 ProviderKind.AnthropicMessages to AnthropicMessagesAdapter(httpClient = get(), connectionSource = get()),
-            ),
+            ) + platformAdapters(connectionSource = get()),
         )
     }
     single<LlmClient> { StructuredLlmClient(adapter = get(), outputJson = llmOutputJson) }
