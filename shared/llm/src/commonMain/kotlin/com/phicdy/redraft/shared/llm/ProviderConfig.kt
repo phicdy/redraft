@@ -33,4 +33,8 @@ enum class ProviderKind {
 
     @SerialName("anthropic_messages")
     AnthropicMessages,
+
+    /** The local Codex CLI (`codex exec`), desktop only. Uses Codex's own login and config. */
+    @SerialName("codex_cli")
+    CodexCli,
 }

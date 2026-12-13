@@ -28,4 +28,11 @@ internal fun LlmError.toUserMessage(): String = when (this) {
     is LlmError.Incomplete -> "出力が途中で終了しました。入力を短くしてもう一度お試しください"
     is LlmError.GenerationFailed -> "生成に失敗しました。もう一度お試しください"
     is LlmError.InvalidOutput -> "結果を読み取れませんでした。もう一度お試しください"
+    is LlmError.LocalCommandUnavailable -> "Codex CLI を起動できませんでした。インストールされているか確認してください"
+    // The CLI's own error tells the user what to do (log in again, usage limit, ...), so it is shown.
+    is LlmError.LocalCommandFailed -> message?.takeIf { it.isNotBlank() }?.let { detail ->
+        "Codex CLI でエラーが発生しました: ${detail.take(MAX_COMMAND_MESSAGE_LENGTH)}"
+    } ?: "Codex CLI でエラーが発生しました"
 }
+
+private const val MAX_COMMAND_MESSAGE_LENGTH: Int = 300

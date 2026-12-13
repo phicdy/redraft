@@ -38,6 +38,12 @@ sealed interface LlmError {
     /** The provider reported that generation failed. */
     data class GenerationFailed(val code: String?, val message: String?) : LlmError
 
+    /** A local command (the Codex CLI) could not be started, e.g. because it is not installed. */
+    data class LocalCommandUnavailable(val message: String?) : LlmError
+
+    /** A local command (the Codex CLI) failed. [message] is its error, which the user may need to act on. */
+    data class LocalCommandFailed(val exitCode: Int?, val message: String?) : LlmError
+
     /** The output did not match the expected structure, even after one retry. */
     data class InvalidOutput(val message: String?) : LlmError
 }
