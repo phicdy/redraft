@@ -1,0 +1,46 @@
+name: Repository cleanup
+
+on:
+  schedule:
+    # Mondays 03:23 UTC (12:23 JST).
+    - cron: '23 3 * * 1'
+  # Dry run whenever the cleanup itself changes, so a PR shows what it would delete.
+  pull_request:
+    paths:
+      - '.github/workflows/cleanup.yml'
+      - '.github/scripts/cleanup_repository.sh'
+  workflow_dispatch:
+    inputs:
+      extra_branches:
+        description: 'Additional branches to delete, space separated'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Only print what would be deleted'
+        type: boolean
+        default: false
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: repository-cleanup
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Clean up branches and screenshots
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXTRA_BRANCHES: ${{ inputs.extra_branches }}
+          DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run == true }}
+        run: .github/scripts/cleanup_repository.sh
