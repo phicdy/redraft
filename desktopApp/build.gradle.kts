@@ -24,6 +24,22 @@ compose.desktop {
             packageVersion = "1.0.0"
             macOS {
                 bundleID = "com.phicdy.redraft"
+                infoPlist {
+                    // redraft://clipboard, redraft://run?text=..., redraft://open (see README).
+                    extraKeysRawXml = """
+                        <key>CFBundleURLTypes</key>
+                        <array>
+                            <dict>
+                                <key>CFBundleURLName</key>
+                                <string>com.phicdy.redraft</string>
+                                <key>CFBundleURLSchemes</key>
+                                <array>
+                                    <string>redraft</string>
+                                </array>
+                            </dict>
+                        </array>
+                    """.trimIndent()
+                }
             }
         }
     }

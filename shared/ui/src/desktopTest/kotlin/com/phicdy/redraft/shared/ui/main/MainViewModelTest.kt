@@ -85,6 +85,21 @@ class MainViewModelTest {
     }
 
     @Test
+    fun runTextReplacesInputAndUsesTheDetectedMode(): TestResult = runTest(dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onInputChange(ENGLISH)
+        viewModel.onModeSelect(InputMode.Proofread)
+
+        viewModel.runText(JAPANESE)
+        advanceUntilIdle()
+
+        assertEquals(JAPANESE, viewModel.uiState.value.input)
+        assertEquals(null, viewModel.uiState.value.selectedMode)
+        assertIs<ResultState.Translated>(viewModel.uiState.value.result)
+        assertEquals(listOf(FakeLlmClient.TRANSLATION), client.requestedOutputs)
+    }
+
+    @Test
     fun manualModeWinsOverDetectedMode(): TestResult = runTest(dispatcher) {
         val viewModel = createViewModel()
         viewModel.onInputChange(JAPANESE)
