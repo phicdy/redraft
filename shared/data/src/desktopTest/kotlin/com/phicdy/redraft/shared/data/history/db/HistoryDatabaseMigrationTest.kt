@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.phicdy.redraft.shared.data.report.db.WeeklyReportEntity
+import com.phicdy.redraft.shared.data.review.db.ReviewCardEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestResult
@@ -33,7 +34,7 @@ class HistoryDatabaseMigrationTest {
     }
 
     @Test
-    fun migratesFromVersion1KeepingHistory(): TestResult = runTest {
+    fun migratesFromVersion1ToTheLatestKeepingHistory(): TestResult = runTest {
         directory.mkdirs()
         createVersion1Database()
 
@@ -57,6 +58,33 @@ class HistoryDatabaseMigrationTest {
             )
             database.weeklyReportDao().replace(report)
             assertEquals(listOf(report), database.weeklyReportDao().observeReports().first())
+            // Version 3 adds review cards, which reference history entries.
+            database.reviewCardDao().insertIfAbsent(
+                listOf(
+                    ReviewCardEntity(
+                        id = "entry-1/expression/0",
+                        entryId = "entry-1",
+                        deviceId = "device",
+                        kind = "expression",
+                        front = "look forward to",
+                        back = "楽しみにする",
+                        example = "I look forward to seeing you.",
+                        category = null,
+                        expressionType = "phrase",
+                        sourceCreatedAt = 1L,
+                        createdAt = 1L,
+                        updatedAt = 1L,
+                        deletedAt = null,
+                        dueAt = 1L,
+                        intervalDays = 0,
+                        easePermille = 2500,
+                        repetitions = 0,
+                        lapses = 0,
+                        lastReviewedAt = null,
+                    ),
+                ),
+            )
+            assertEquals(1, database.reviewCardDao().countActive())
         } finally {
             database.close()
         }
