@@ -42,7 +42,9 @@ class ReportViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(): ReportViewModel = ReportViewModel(reports, generator(history, reports, llm))
+    private val settings = FakeReportSettings()
+
+    private fun viewModel(): ReportViewModel = ReportViewModel(reports, generator(history, reports, llm), settings)
 
     private fun hasEntries(week: ReportWeek) {
         history.aggregations[week.startInstant(TOKYO)] = aggregation(translate = 1, proofread = 2, articleErrors = 3)
@@ -160,5 +162,30 @@ class ReportViewModelTest {
         viewModel.onReportSelect("missing")
         advanceUntilIdle()
         assertEquals(ReportDetailState.NotFound, viewModel.uiState.value.detail)
+    }
+
+    @Test
+    fun autoGenerateFollowsAndUpdatesTheSetting(): TestResult = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.autoGenerate)
+
+        viewModel.onAutoGenerateChange(false)
+        advanceUntilIdle()
+
+        assertFalse(settings.state.value)
+        assertFalse(viewModel.uiState.value.autoGenerate)
+    }
+
+    @Test
+    fun failedAutoGenerateWriteShowsTheStoredValueAgain(): TestResult = runTest(dispatcher) {
+        settings.failWrite = true
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.onAutoGenerateChange(false)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.autoGenerate)
     }
 }

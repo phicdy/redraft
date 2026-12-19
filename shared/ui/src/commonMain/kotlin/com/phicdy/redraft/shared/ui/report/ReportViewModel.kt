@@ -2,6 +2,7 @@ package com.phicdy.redraft.shared.ui.report
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.phicdy.redraft.shared.data.report.ReportSettingsRepository
 import com.phicdy.redraft.shared.data.report.WeeklyReportRepository
 import com.phicdy.redraft.shared.llm.LlmException
 import com.phicdy.redraft.shared.ui.main.UNEXPECTED_ERROR_MESSAGE
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 class ReportViewModel(
     private val repository: WeeklyReportRepository,
     private val generator: WeeklyReportGenerator,
+    private val settings: ReportSettingsRepository,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(
         ReportUiState(
@@ -37,6 +39,25 @@ class ReportViewModel(
         viewModelScope.launch {
             repository.observeReports().collect { reports ->
                 mutableUiState.update { it.copy(reports = reports, isLoading = false) }
+            }
+        }
+        viewModelScope.launch {
+            settings.autoGenerate.collect { enabled ->
+                mutableUiState.update { it.copy(autoGenerate = enabled) }
+            }
+        }
+    }
+
+    fun onAutoGenerateChange(enabled: Boolean) {
+        mutableUiState.update { it.copy(autoGenerate = enabled) }
+        viewModelScope.launch {
+            try {
+                settings.setAutoGenerate(enabled)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The stored value did not change, so show it again.
+                mutableUiState.update { it.copy(autoGenerate = !enabled) }
             }
         }
     }
