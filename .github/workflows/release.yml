@@ -1,0 +1,158 @@
+name: Release
+
+# Pushing a tag like v1.2.0 builds the macOS DMG, the Linux .deb and the Android APK/AAB and
+# attaches them to a GitHub release. Signing happens only when the secrets below exist; without
+# them the artifacts are built unsigned (macOS will then warn when opening the app).
+#
+# macOS:   MACOS_CERTIFICATE (base64 .p12 of a "Developer ID Application" certificate),
+#          MACOS_CERTIFICATE_PASSWORD, MACOS_SIGNING_IDENTITY (the certificate's name after
+#          "Developer ID Application: ", e.g. "Taro Yamada (ABCDE12345)"),
+#          NOTARIZATION_APPLE_ID, NOTARIZATION_PASSWORD (app-specific password), NOTARIZATION_TEAM_ID
+# Android: ANDROID_KEYSTORE (base64 .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#
+# Pull requests that change packaging run the same builds unsigned, without a release.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'desktopApp/**'
+      - 'androidApp/build.gradle.kts'
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: write
+
+env:
+  IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
+    steps:
+      - id: version
+        run: |
+          if [ "$IS_RELEASE" = "true" ]; then name="${GITHUB_REF_NAME#v}"; else name="1.0.0"; fi
+          IFS=. read -r major minor patch <<<"$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_OUTPUT"
+
+  macos:
+    needs: version
+    runs-on: macos-latest
+    env:
+      REDRAFT_VERSION: ${{ needs.version.outputs.name }}
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+      NOTARIZATION_APPLE_ID: ${{ secrets.NOTARIZATION_APPLE_ID }}
+      NOTARIZATION_PASSWORD: ${{ secrets.NOTARIZATION_PASSWORD }}
+      NOTARIZATION_TEAM_ID: ${{ secrets.NOTARIZATION_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build DMG
+        run: |
+          if [ "$IS_RELEASE" = "true" ] && [ -n "$MACOS_CERTIFICATE" ]; then
+            keychain="$RUNNER_TEMP/signing.keychain-db"
+            keychain_password=$(uuidgen)
+            echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+            security create-keychain -p "$keychain_password" "$keychain"
+            security set-keychain-settings -lut 21600 "$keychain"
+            security unlock-keychain -p "$keychain_password" "$keychain"
+            security import "$RUNNER_TEMP/certificate.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+            security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain"
+            security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+            ./gradlew :desktopApp:notarizeDmg \
+              -Pcompose.desktop.mac.sign=true \
+              -Pcompose.desktop.mac.signing.identity="$MACOS_SIGNING_IDENTITY" \
+              -Pcompose.desktop.mac.signing.keychain="$keychain" \
+              -Pcompose.desktop.mac.notarization.appleID="$NOTARIZATION_APPLE_ID" \
+              -Pcompose.desktop.mac.notarization.password="$NOTARIZATION_PASSWORD" \
+              -Pcompose.desktop.mac.notarization.teamID="$NOTARIZATION_TEAM_ID"
+          else
+            ./gradlew :desktopApp:packageDmg
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: desktopApp/build/compose/binaries/main/dmg/*.dmg
+          if-no-files-found: error
+
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      REDRAFT_VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build .deb
+        run: ./gradlew :desktopApp:packageDeb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: desktopApp/build/compose/binaries/main/deb/*.deb
+          if-no-files-found: error
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      REDRAFT_VERSION: ${{ needs.version.outputs.name }}
+      REDRAFT_VERSION_CODE: ${{ needs.version.outputs.code }}
+      ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build APK and AAB
+        run: |
+          if [ "$IS_RELEASE" = "true" ] && [ -n "$ANDROID_KEYSTORE" ]; then
+            echo "$ANDROID_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          fi
+          ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: |
+            androidApp/build/outputs/apk/release/*.apk
+            androidApp/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, linux, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Redraft ${GITHUB_REF_NAME#v}" --generate-notes
