@@ -15,9 +15,11 @@ import com.phicdy.redraft.shared.ui.quick.QuickRunRequests
 import com.phicdy.redraft.shared.ui.report.AutoWeeklyReport
 import com.phicdy.redraft.shared.ui.report.ReportViewModel
 import com.phicdy.redraft.shared.ui.report.WeeklyReportGenerator
+import com.phicdy.redraft.shared.ui.review.ReviewViewModel
 import com.phicdy.redraft.shared.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.first
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -26,6 +28,7 @@ val uiModule: Module = module {
     viewModelOf(::SettingsViewModel)
     viewModelOf(::HistoryViewModel)
     viewModelOf(::ReportViewModel)
+    viewModel { ReviewViewModel(repository = get()) }
     single<QuickRunRequests> { QuickRunRequests() }
     single<AutoWeeklyReport> {
         AutoWeeklyReport(generator = get(), reportRepository = get(), settings = get())
