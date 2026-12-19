@@ -84,6 +84,16 @@ class MainViewModel(
         }
     }
 
+    /**
+     * Replaces the input with [text] and runs it right away with the detected mode. Used for text
+     * that comes from the desktop menu bar or the `redraft://` URL scheme.
+     */
+    fun runText(text: String) {
+        onInputChange(text)
+        onModeSelect(null)
+        submit()
+    }
+
     /** Cancels the running request, if any, and clears the loading state. */
     fun cancel() {
         cancelRunning()

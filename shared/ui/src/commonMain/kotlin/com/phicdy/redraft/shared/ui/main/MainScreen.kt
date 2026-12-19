@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,11 +35,23 @@ import com.phicdy.redraft.shared.llm.prompt.WritingPurpose
 import com.phicdy.redraft.shared.model.InputMode
 import com.phicdy.redraft.shared.ui.main.result.ProofreadResultView
 import com.phicdy.redraft.shared.ui.main.result.TranslationResultView
+import com.phicdy.redraft.shared.ui.quick.QuickRunRequests
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun MainScreen(viewModel: MainViewModel = koinViewModel()) {
+fun MainScreen(
+    viewModel: MainViewModel = koinViewModel(),
+    quickRuns: QuickRunRequests = koinInject(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pendingRun by quickRuns.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingRun) {
+        pendingRun?.let { run ->
+            viewModel.runText(run.text)
+            quickRuns.consume(run)
+        }
+    }
     MainContent(
         uiState = uiState,
         onInputChange = viewModel::onInputChange,

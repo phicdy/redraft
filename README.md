@@ -35,6 +35,24 @@ Dependencies point one way: `ui → data / llm → model`.
 
 Requires JDK 17 or later.
 
+### Quick access on macOS
+
+Redraft stays in the menu bar when its window is closed. The menu bar icon offers
+「クリップボードを英訳・校正」, which brings the window up and runs the clipboard text right away.
+Quit from the menu bar icon or with ⌘Q.
+
+The app also handles `redraft://` links (in the packaged app):
+
+| Link | Action |
+| --- | --- |
+| `redraft://clipboard` | Translate or proofread the clipboard text |
+| `redraft://run?text=<URL-encoded text>` | Translate or proofread the given text |
+| `redraft://open` | Show the window |
+
+For a system-wide keyboard shortcut, create a shortcut in the Shortcuts app with the single action
+"Open URL" `redraft://clipboard`, then assign it a key in the shortcut's details
+(Add Keyboard Shortcut). Copy text anywhere, press the key, and Redraft shows the result.
+
 ### Running on Linux
 
 The desktop app also runs on Linux, including headless servers with only Xvfb. There is no

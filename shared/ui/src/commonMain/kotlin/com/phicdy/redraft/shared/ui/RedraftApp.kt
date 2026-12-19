@@ -10,6 +10,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,16 +19,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.phicdy.redraft.shared.ui.history.HistoryScreen
 import com.phicdy.redraft.shared.ui.main.MainScreen
+import com.phicdy.redraft.shared.ui.quick.QuickRunRequests
 import com.phicdy.redraft.shared.ui.report.ReportScreen
 import com.phicdy.redraft.shared.ui.settings.SettingsScreen
 import com.phicdy.redraft.shared.ui.theme.RedraftTheme
+import org.koin.compose.koinInject
 
 /** Root composable shared by the Android and desktop apps. Koin must be started before this. */
 @Composable
-fun RedraftApp() {
+fun RedraftApp(quickRuns: QuickRunRequests = koinInject()) {
     // A few screens one level below the main screen, so a plain state switch is enough; no navigation library.
     var destination by rememberSaveable { mutableStateOf(Destination.Main) }
     val backToMain = { destination = Destination.Main }
+    // Text from the menu bar or a redraft:// link is run on the main screen, which consumes it.
+    val pendingRun by quickRuns.pending.collectAsState()
+    LaunchedEffect(pendingRun) {
+        if (pendingRun != null) destination = Destination.Main
+    }
     RedraftTheme {
         when (destination) {
             Destination.Main -> MainDestination(
