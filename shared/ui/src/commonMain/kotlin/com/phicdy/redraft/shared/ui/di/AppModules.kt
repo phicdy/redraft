@@ -12,6 +12,7 @@ import com.phicdy.redraft.shared.llm.di.llmModule
 import com.phicdy.redraft.shared.ui.history.HistoryViewModel
 import com.phicdy.redraft.shared.ui.main.MainViewModel
 import com.phicdy.redraft.shared.ui.quick.QuickRunRequests
+import com.phicdy.redraft.shared.ui.report.AutoWeeklyReport
 import com.phicdy.redraft.shared.ui.report.ReportViewModel
 import com.phicdy.redraft.shared.ui.report.WeeklyReportGenerator
 import com.phicdy.redraft.shared.ui.settings.SettingsViewModel
@@ -26,6 +27,9 @@ val uiModule: Module = module {
     viewModelOf(::HistoryViewModel)
     viewModelOf(::ReportViewModel)
     single<QuickRunRequests> { QuickRunRequests() }
+    single<AutoWeeklyReport> {
+        AutoWeeklyReport(generator = get(), reportRepository = get(), settings = get())
+    }
     single<WeeklyReportGenerator> {
         WeeklyReportGenerator(historyRepository = get(), reportRepository = get(), reportWriter = get())
     }

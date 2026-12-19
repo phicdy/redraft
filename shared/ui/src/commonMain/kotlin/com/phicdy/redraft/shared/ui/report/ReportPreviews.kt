@@ -15,6 +15,7 @@ private fun ReportContentPreview(uiState: ReportUiState) {
             onBack = {},
             onTargetSelect = {},
             onGenerate = {},
+            onAutoGenerateChange = {},
             onReportSelect = {},
             onDetailClose = {},
         )

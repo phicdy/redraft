@@ -14,6 +14,8 @@ data class ReportUiState(
     val lastWeek: ReportWeek,
     val thisWeek: ReportWeek,
     val generation: GenerationState = GenerationState.Idle,
+    /** Whether last week's report is created automatically once the week is over. */
+    val autoGenerate: Boolean = true,
     /** The opened report, or null while the list is shown. */
     val detail: ReportDetailState? = null,
 )
