@@ -12,5 +12,6 @@ class RedraftApplication : Application() {
             androidContext(this@RedraftApplication)
             modules(redraftModules)
         }
+        WeeklyReportWorker.schedule(this)
     }
 }
