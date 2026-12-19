@@ -44,6 +44,13 @@ internal object HistoryMapper {
 
     fun severityValue(severity: Severity): String = severities.getValue(severity)
 
+    fun expressionTypeValue(type: TranslationResult.ExpressionType): String = expressionTypes.getValue(type)
+
+    /** Null for a value this version does not know, e.g. written by a newer version. */
+    fun categoryFor(value: String): ErrorCategory? = categories.keyFor(value)
+
+    fun expressionTypeFor(value: String): TranslationResult.ExpressionType? = expressionTypes.keyFor(value)
+
     fun toEntity(entry: HistoryEntry): HistoryEntryEntity = HistoryEntryEntity(
         id = entry.id,
         deviceId = entry.deviceId,
