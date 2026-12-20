@@ -17,9 +17,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,6 +60,7 @@ fun ReportScreen(
         onBack = onBack,
         onTargetSelect = viewModel::onTargetSelect,
         onGenerate = viewModel::onGenerate,
+        onAutoGenerateChange = viewModel::onAutoGenerateChange,
         onReportSelect = viewModel::onReportSelect,
         onDetailClose = viewModel::onDetailClose,
     )
@@ -72,6 +75,7 @@ internal fun ReportContent(
     onBack: () -> Unit,
     onTargetSelect: (ReportTarget) -> Unit,
     onGenerate: () -> Unit,
+    onAutoGenerateChange: (Boolean) -> Unit,
     onReportSelect: (String) -> Unit,
     onDetailClose: () -> Unit,
 ) {
@@ -94,7 +98,15 @@ internal fun ReportContent(
         ) {
             val contentModifier = Modifier.widthIn(max = 840.dp).fillMaxWidth()
             when (detail) {
-                null -> ReportList(uiState, timeZone, onTargetSelect, onGenerate, onReportSelect, contentModifier)
+                null -> ReportList(
+                    uiState = uiState,
+                    timeZone = timeZone,
+                    onTargetSelect = onTargetSelect,
+                    onGenerate = onGenerate,
+                    onAutoGenerateChange = onAutoGenerateChange,
+                    onReportSelect = onReportSelect,
+                    modifier = contentModifier,
+                )
                 ReportDetailState.Loading -> CenteredProgress()
                 ReportDetailState.NotFound -> CenteredMessage("このレポートは見つかりませんでした")
                 is ReportDetailState.Loaded -> ReportDetail(detail.report, timeZone, contentModifier)
@@ -109,6 +121,7 @@ private fun ReportList(
     timeZone: TimeZone,
     onTargetSelect: (ReportTarget) -> Unit,
     onGenerate: () -> Unit,
+    onAutoGenerateChange: (Boolean) -> Unit,
     onReportSelect: (String) -> Unit,
     modifier: Modifier,
 ) {
@@ -118,7 +131,12 @@ private fun ReportList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "generate") {
-            GenerateCard(uiState = uiState, onTargetSelect = onTargetSelect, onGenerate = onGenerate)
+            GenerateCard(
+                uiState = uiState,
+                onTargetSelect = onTargetSelect,
+                onGenerate = onGenerate,
+                onAutoGenerateChange = onAutoGenerateChange,
+            )
         }
         when {
             uiState.isLoading -> item(key = "loading") { CenteredProgress() }
@@ -138,6 +156,7 @@ private fun GenerateCard(
     uiState: ReportUiState,
     onTargetSelect: (ReportTarget) -> Unit,
     onGenerate: () -> Unit,
+    onAutoGenerateChange: (Boolean) -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -196,6 +215,18 @@ private fun GenerateCard(
                 )
 
                 GenerationState.Idle -> Unit
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "毎週自動で作成", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = "週が明けたら先週分のレポートを作成して通知します",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = uiState.autoGenerate, onCheckedChange = onAutoGenerateChange)
             }
         }
     }

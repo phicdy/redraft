@@ -7,6 +7,8 @@ import com.phicdy.redraft.shared.data.history.DeviceIdProvider
 import com.phicdy.redraft.shared.data.history.HistoryRepository
 import com.phicdy.redraft.shared.data.history.RoomHistoryRepository
 import com.phicdy.redraft.shared.data.history.db.HistoryDatabase
+import com.phicdy.redraft.shared.data.report.DataStoreReportSettingsRepository
+import com.phicdy.redraft.shared.data.report.ReportSettingsRepository
 import com.phicdy.redraft.shared.data.report.RoomWeeklyReportRepository
 import com.phicdy.redraft.shared.data.report.WeeklyReportRepository
 import org.koin.core.module.Module
@@ -26,6 +28,7 @@ val dataModule: Module = module {
     single<HistoryRepository> {
         RoomHistoryRepository(dao = get<HistoryDatabase>().historyDao(), deviceIdProvider = get())
     }
+    single<ReportSettingsRepository> { DataStoreReportSettingsRepository(dataStore = get()) }
     single<WeeklyReportRepository> {
         RoomWeeklyReportRepository(dao = get<HistoryDatabase>().weeklyReportDao(), deviceIdProvider = get())
     }
