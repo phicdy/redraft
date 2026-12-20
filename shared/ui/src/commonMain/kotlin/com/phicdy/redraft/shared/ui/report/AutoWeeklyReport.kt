@@ -5,6 +5,7 @@ import com.phicdy.redraft.shared.data.report.ReportWeek
 import com.phicdy.redraft.shared.data.report.WeeklyReport
 import com.phicdy.redraft.shared.data.report.WeeklyReportRepository
 import com.phicdy.redraft.shared.llm.LlmException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,4 +46,25 @@ class AutoWeeklyReport(
             null
         }
     }
+
+    /**
+     * [runIfDue] for the app modules, which only see the UI layer: returns the notification to show
+     * for a newly created report, or null. Never throws (except cancellation): it runs in the
+     * background, where an unexpected storage error must not crash the app.
+     */
+    suspend fun runIfDueForNotification(): ReportNotification? = try {
+        runIfDue()?.autoReportNotification()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 }
+
+/** Title and text of the notification for a report created by [AutoWeeklyReport]. */
+data class ReportNotification(val title: String, val message: String)
+
+fun WeeklyReport.autoReportNotification(): ReportNotification = ReportNotification(
+    title = "週次レポートを作成しました",
+    message = "${week.rangeLabel()} の英訳・校正をまとめました。レポート画面から確認できます",
+)

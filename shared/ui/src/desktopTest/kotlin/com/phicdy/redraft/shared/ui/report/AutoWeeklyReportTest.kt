@@ -60,4 +60,14 @@ class AutoWeeklyReportTest {
 
         assertEquals(0, reports.reports.value.size)
     }
+
+    @Test
+    fun notificationNamesTheWeek(): TestResult = runTest {
+        history.aggregations[LAST_WEEK.startInstant(TOKYO)] = aggregation(translate = 1, proofread = 0)
+
+        val notification = auto.runIfDueForNotification()
+
+        assertEquals("週次レポートを作成しました", notification?.title)
+        assertEquals(true, notification?.message?.startsWith("11/16〜11/22"))
+    }
 }
