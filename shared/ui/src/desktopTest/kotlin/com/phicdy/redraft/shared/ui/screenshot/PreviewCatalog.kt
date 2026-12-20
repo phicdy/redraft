@@ -23,6 +23,10 @@ import com.phicdy.redraft.shared.ui.report.ReportContentListPreview
 import com.phicdy.redraft.shared.ui.report.ReportContentNoEntriesPreview
 import com.phicdy.redraft.shared.ui.report.ReportDetailCompletedPreview
 import com.phicdy.redraft.shared.ui.report.ReportDetailPartialPreview
+import com.phicdy.redraft.shared.ui.review.ReviewContentAnswerPreview
+import com.phicdy.redraft.shared.ui.review.ReviewContentEmptyPreview
+import com.phicdy.redraft.shared.ui.review.ReviewContentFinishedPreview
+import com.phicdy.redraft.shared.ui.review.ReviewContentFrontPreview
 import com.phicdy.redraft.shared.ui.settings.SettingsContentClaudePreview
 import com.phicdy.redraft.shared.ui.settings.SettingsContentCodexPreview
 import com.phicdy.redraft.shared.ui.settings.SettingsContentEmptyPreview
@@ -52,6 +56,10 @@ internal val previewCatalog: List<PreviewEntry> = listOf(
     PreviewEntry("SettingsContentEmpty") { SettingsContentEmptyPreview() },
     PreviewEntry("SettingsContentKeySaved") { SettingsContentKeySavedPreview() },
     PreviewEntry("SettingsContentValidationError") { SettingsContentValidationErrorPreview() },
+    PreviewEntry("ReviewContentFront") { ReviewContentFrontPreview() },
+    PreviewEntry("ReviewContentAnswer") { ReviewContentAnswerPreview() },
+    PreviewEntry("ReviewContentFinished") { ReviewContentFinishedPreview() },
+    PreviewEntry("ReviewContentEmpty") { ReviewContentEmptyPreview() },
     PreviewEntry("SettingsContentClaude") { SettingsContentClaudePreview() },
     PreviewEntry("SettingsContentCodex") { SettingsContentCodexPreview() },
     PreviewEntry("HistoryContentList") { HistoryContentListPreview() },
