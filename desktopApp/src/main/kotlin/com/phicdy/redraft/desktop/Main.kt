@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
@@ -24,6 +27,7 @@ import com.phicdy.redraft.shared.ui.report.AutoWeeklyReport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.core.context.startKoin
+import javax.imageio.ImageIO
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -92,10 +96,12 @@ fun main() {
                 },
             )
         }
+        val appIcon = remember { loadAppIcon() }
         Window(
             onCloseRequest = { if (keepsRunningInTray) isVisible = false else exitApplication() },
             visible = isVisible,
             title = "Redraft",
+            icon = appIcon,
         ) {
             LaunchedEffect(frontRequests) {
                 if (frontRequests > 0) {
@@ -107,3 +113,9 @@ fun main() {
         }
     }
 }
+
+/** The app icon for the window and, when run from Gradle, the Dock; packaged apps use icons/ instead. */
+private fun loadAppIcon(): Painter? = Thread.currentThread().contextClassLoader
+    .getResource("icon.png")
+    ?.let(ImageIO::read)
+    ?.let { image -> BitmapPainter(image.toComposeImageBitmap()) }

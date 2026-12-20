@@ -99,3 +99,24 @@ comment on the pull request. When you add a `@Preview`, add it to `PreviewCatalo
 ```sh
 ./gradlew :shared:ui:desktopTest --tests '*PreviewScreenshotTest'  # writes shared/ui/build/screenshots/*.png
 ```
+
+## Releasing
+
+Push a tag such as `v1.2.0`. The `Release` workflow builds the macOS DMG, the Linux `.deb`, and the
+Android APK and AAB, and attaches them to a GitHub release named after the tag. The tag sets the
+version (Android versionCode = major × 10000 + minor × 100 + patch).
+
+Signing is optional and happens only when these repository secrets exist; otherwise the artifacts
+are unsigned (macOS warns when opening an unsigned app: right-click → Open).
+
+| Secret | Used for |
+| --- | --- |
+| `MACOS_CERTIFICATE` | base64 of the "Developer ID Application" certificate exported as `.p12` |
+| `MACOS_CERTIFICATE_PASSWORD` | password of that `.p12` |
+| `MACOS_SIGNING_IDENTITY` | the certificate name after `Developer ID Application: `, e.g. `Taro Yamada (ABCDE12345)` |
+| `NOTARIZATION_APPLE_ID` / `NOTARIZATION_PASSWORD` / `NOTARIZATION_TEAM_ID` | Apple ID, app-specific password and team ID for notarization |
+| `ANDROID_KEYSTORE` | base64 of the upload keystore (`.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD` | keystore credentials |
+
+Pull requests that touch packaging run the same builds unsigned so problems show up before a release.
+The app icon's source is `desktopApp/icons/icon.svg`.
